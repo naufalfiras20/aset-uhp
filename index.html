@@ -106,6 +106,7 @@ h1{font-size:14.5px;font-weight:600;letter-spacing:-.01em}
 select{cursor:pointer;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--lb3) 50%),linear-gradient(135deg,var(--lb3) 50%,transparent 50%);background-position:calc(100% - 12px) 51%,calc(100% - 8px) 51%;background-size:4px 4px;background-repeat:no-repeat;padding-right:24px}
 .in:focus,select:focus{outline:none;border-color:var(--org);box-shadow:0 0 0 3px rgba(249,125,5,.16)}
 textarea.in{min-height:54px;resize:vertical}
+.rot{transform:rotate(180deg)}
 .seg{display:inline-flex;background:var(--surf3);border-radius:7px;padding:2px;gap:2px}
 .seg div{padding:3px 10px;border-radius:5px;font-size:12px;cursor:pointer;user-select:none;color:var(--lb2)}
 .seg div.on{background:var(--surf);color:var(--lb1);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.09)}
@@ -393,7 +394,7 @@ align-items:center;justify-content:center}
   });
 })();
 </script>
-<script src="en.js?v=20261104a"></script>
+<script src="en.js?v=20261117a"></script>
 <script src="vendor/qrcode-1.0.0.min.js"></script><script src="vendor/qr-scanner-1.4.2.umd.min.js"></script><script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.117.2.min.js"></script>
 <script>if(!window.supabase)window.__tampilGalatBoot&&window.__tampilGalatBoot('Pustaka Supabase tidak termuat — periksa koneksi atau versi iOS/Safari (butuh iOS 14 ke atas)');</script>
@@ -408,6 +409,7 @@ const I={
  scan:'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/>',
  sync:'<path d="M20 11a8 8 0 0 0-14-4.5L3 9M4 13a8 8 0 0 0 14 4.5L21 15"/><path d="M3 5v4h4M21 19v-4h-4"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 8 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H2a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 8a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V2a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H22a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
  chev:'<path d="m9 5 7 7-7 7"/>',
  alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6A2 2 0 0 0 22 18L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
@@ -523,7 +525,7 @@ let DB={
   {id:'M4',kode:'PRD-LNS-007',jenis:'KALIBRASI',jadwal:new Date(2026,6,28),status:'SELESAI',vendor:'Sigma Service',biaya:600000,ket:'Kalibrasi fokus'},
   {id:'M5',kode:'PRD-LNS-019',jenis:'PERBAIKAN',jadwal:new Date(2026,7,6),status:'TERJADWAL',vendor:'Tamron ID',biaya:1250000,ket:'Ring zoom seret'}
  ],
- rawatRutin:[],opnameList:[],opnameAktif:null,rekon:null,audit:[],mutasi:[],opnameArsip:[],hapus:[]
+ jadwal:[],rawatRutin:[],opnameList:[],opnameAktif:null,rekon:null,audit:[],mutasi:[],opnameArsip:[],hapus:[]
 };
 function curOpname(){ return DB.opnameList.find(o=>o.id===DB.opnameAktif)||DB.opnameList[0]||null; }
 /* Riwayat stock opname satu aset: sesi yang sudah ditutup + hasil pindai di sesi yang masih berjalan.
@@ -995,6 +997,7 @@ const PG={
  reg:['Registri aset',()=>DB.aset.length+' aset terdaftar'],
  pinjam:['Peminjaman',()=>DB.pinjam.filter(l=>l.aktif).length+' unit sedang keluar'],
  rawat:['Perawatan',()=>DB.rawat.filter(m=>m.status!=='SELESAI').length+' jadwal aktif'],
+ jadwal:['Jadwal stock opname',()=>jRingkas()],
  opname:['Stock opname',()=>DB.opnameList.length?DB.opnameList.length+' sesi berjalan':'Belum ada sesi berjalan'],
  lepas:['Pelepasan aset',()=>DB.aset.filter(x=>x.stat==='DILEPAS').length+' aset sudah dilepas'],
  rekon:['Rekonsiliasi',()=>DB.rekon?DB.rekon.f.filter(f=>!f.done&&f.t!=='T4').length+' temuan belum selesai':'Belum dijalankan bulan ini'],
@@ -1031,7 +1034,7 @@ const ND=[['l','Operasional'],['dash','grid','Dashboard',null],['reg','list','Re
  ['pinjam','swap','Peminjaman',()=>{const n=DB.pinjam.filter(l=>l.aktif&&late(l)>0).length;return n?['al',n]:DB.pinjam.filter(l=>l.aktif).length}],
  ['rawat','wrench','Perawatan',()=>DB.rawat.filter(m=>m.status!=='SELESAI').length],
  ['lepas','box','Pelepasan',()=>{const c=DB.aset.filter(x=>x.stat==='DILEPAS').length;return c||null}],
- ['l','Pengendalian'],['opname','scan','Stock opname',()=>DB.opnameList.length?['al',DB.opnameList.length]:null],
+ ['l','Pengendalian'],['jadwal','cal','Jadwal SO',()=>{const n=jTelatBulanIni();return n?['al',n]:null}],['opname','scan','Stock opname',()=>DB.opnameList.length?['al',DB.opnameList.length]:null],
  ['rekon','sync','Rekonsiliasi',()=>{const n=DB.rekon?DB.rekon.f.filter(f=>!f.done&&f.t!=='T4').length:0;return n?['al',n]:null}],
  ['l','Laporan'],['lap','layers','Laporan',null],
  ['l','Sistem'],['master','gear','Pengaturan',null],['audit','clock','Log audit',null],['about','info','Tentang',null]];
@@ -1073,7 +1076,7 @@ function render(){
  $$('#lng span').forEach(e=>e.classList.toggle('on',e.dataset.l===LANG));
  $$('[data-peran]').forEach(e=>e.onclick=()=>{USER.peran=e.dataset.peran;
   log('UBAH','KONFIG','peran','Peran diubah ke '+PERAN[USER.peran].n);toast('Peran: '+PERAN[USER.peran].n,'g');closeAll();render()});
- const c=$('#ct');c.innerHTML=tr(({dash:vDash,reg:vReg,pinjam:vPinjam,rawat:vRawat,opname:vOpname,rekon:vRekon,master:vMaster,audit:vAudit,about:vAbout,lepas:vLepas,lap:vLap})[page]());
+ const c=$('#ct');c.innerHTML=tr(({dash:vDash,reg:vReg,pinjam:vPinjam,rawat:vRawat,opname:vOpname,jadwal:vJadwal,rekon:vRekon,master:vMaster,audit:vAudit,about:vAbout,lepas:vLepas,lap:vLap})[page]());
  c.classList.remove('fade');
  terjemahStatis();
  bind();
@@ -1681,6 +1684,186 @@ function vOpname(){
   </div></div></div>
  </div>
  ${vRiwayatSesi()}`;
+}
+
+/* ═══════ JADWAL STOCK OPNAME ═══════ */
+/* Jadwal dibuat otomatis tiap bulan dari templat (server). Realisasinya tidak diisi manual:
+   dihitung dari sesi opname yang tertaut ke baris jadwal. Area tanpa lokasi di aplikasi ditandai manual. */
+const JZ='Asia/Jakarta';
+const jYmd=d=>d.toLocaleDateString('sv-SE',{timeZone:JZ});
+const jHm=d=>d.toLocaleTimeString('sv-SE',{timeZone:JZ,hour:'2-digit',minute:'2-digit'});
+const jKey=d=>jYmd(d).slice(0,7);
+let JF={bln:null,f:'SEMUA',gd:''},OP_JADWAL=null;
+function jBln(){return JF.bln||(JF.bln=jKey(new Date()))}
+function jLabelBln(k){const[y,m]=k.split('-');return BLN_PANJANG[+m-1]+' '+y}
+function jGeser(k,n){const[y,m]=k.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')}
+function jTanggal(j){
+ const f=(d,o)=>d.toLocaleDateString(LOC(),Object.assign({timeZone:JZ},o)),o={weekday:'short',day:'numeric',month:'short'};
+ const h=f(j.mulai,o);
+ if(jYmd(j.mulai)!==jYmd(j.selesai))return h+' – '+f(j.selesai,o);
+ return h+' · '+(j.seharian?'Seharian':jHm(j.mulai)+'–'+jHm(j.selesai));
+}
+function sesiJadwal(j){
+ if(!j.sesi)return null;
+ return DB.opnameList.find(o=>o.id===j.sesi&&!o.uji)||DB.opnameArsip.find(o=>o.id===j.sesi&&!o.uji)||null;
+}
+function statusJadwal(j,kini=new Date()){
+ const s=sesiJadwal(j);
+ if(s){
+  const d=s.detail||[],sudah=d.filter(z=>z.st!=='BELUM').length;
+  if(s.selesai)return{k:'SELESAI',s,tgl:keTgl(s.selesai),telat:keTgl(s.selesai)>j.selesai};
+  return{k:'JALAN',s,sudah,total:d.length,pct:d.length?Math.round(sudah/d.length*100):0};
+ }
+ if(j.manual==='SELESAI'){const t=j.manual_tgl?keTgl(j.manual_tgl):null;return{k:'SELESAI',manual:true,tgl:t,telat:!!t&&t>j.selesai}}
+ if(j.manual==='DILEWATI')return{k:'LEWAT',manual:true};
+ if(kini>j.selesai)return{k:'TELAT'};
+ if(kini>=j.mulai)return{k:'HARI_INI'};
+ return{k:'BELUM'};
+}
+const J_ST={BELUM:['b','Terjadwal'],HARI_INI:['a','Jadwal hari ini'],JALAN:['a','Sedang berjalan'],SELESAI:['g','Selesai'],TELAT:['r','Terlambat'],LEWAT:['m','Dilewati']};
+const jPill=k=>pl(J_ST[k][0],J_ST[k][1]);
+const jBeres=k=>k==='SELESAI'||k==='LEWAT';
+function jTelatBulanIni(){
+ const p=jKey(new Date()),kini=new Date();
+ return DB.jadwal.filter(j=>j.periode===p&&statusJadwal(j,kini).k==='TELAT').length;
+}
+function jRingkas(){
+ const bln=jBln(),a=DB.jadwal.filter(j=>j.periode===bln),kini=new Date();
+ if(!a.length)return jLabelBln(bln)+' · Belum ada jadwal';
+ const sel=a.filter(j=>statusJadwal(j,kini).k==='SELESAI').length,lw=a.filter(j=>statusJadwal(j,kini).k==='LEWAT').length;
+ return jLabelBln(bln)+' · '+sel+' dari '+(a.length-lw)+' area selesai';
+}
+function vJadwal(){
+ const bln=jBln(),kini=new Date(),izinUbah=can('tutupOpname');
+ const semua=DB.jadwal.filter(j=>j.periode===bln).sort((a,b)=>a.mulai-b.mulai||a.area.localeCompare(b.area));
+ const st=new Map(semua.map(j=>[j.id,statusJadwal(j,kini)]));
+ const n=k=>semua.filter(j=>st.get(j.id).k===k).length;
+ const sel=n('SELESAI'),jl=n('JALAN'),tl=n('TELAT'),lw=n('LEWAT'),bl=semua.length-sel-jl-tl-lw,tot=semua.length-lw;
+ const gedung=[...new Set(semua.map(j=>j.gedung).filter(Boolean))];
+ if(JF.gd&&!gedung.includes(JF.gd))JF.gd='';
+ const lolos=j=>{const k=st.get(j.id).k;
+  return(!JF.gd||j.gedung===JF.gd)&&(JF.f==='SEMUA'||(JF.f==='BELUM'&&!jBeres(k))||(JF.f==='TELAT'&&k==='TELAT')||(JF.f==='SELESAI'&&k==='SELESAI'))};
+ const baris=semua.filter(lolos);
+ const nav=`<div style="display:flex;align-items:center;gap:6px"><button class="b s" data-jbln="-1" title="Bulan sebelumnya">${ic('chev','rot')}</button>
+  <div style="font-size:14px;font-weight:600;min-width:132px;text-align:center">${jLabelBln(bln)}</div>
+  <button class="b s" data-jbln="1" title="Bulan berikutnya">${ic('chev')}</button>
+  ${bln!==jKey(kini)?`<button class="b s" data-jbln="0">Bulan ini</button>`:''}</div>`;
+ const aksiAtas=izinUbah?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b s" id="jTpl" title="Pola jadwal bulan ini dipakai untuk bulan-bulan berikutnya">${ic('layers')}Jadikan templat bulanan</button><button class="b p" id="jTambah">${ic('plus')}Tambah jadwal</button></div>`:'';
+ if(!semua.length)return`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">${nav}${aksiAtas}</div>
+  <div class="cd"><div class="emp">${ic('clock')}<b>Belum ada jadwal untuk ${jLabelBln(bln)}</b>
+  <span>${izinUbah?'Buat otomatis dari templat bulanan, atau tambah satu per satu.':'Minta Admin membuat jadwal bulan ini.'}</span>
+  ${izinUbah?`<div style="margin-top:12px"><button class="b p" id="jBuat">Buat dari templat</button></div>`:''}</div></div>`;
+ const pct=x=>(tot?x/tot*100:0)+'%';
+ return`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">${nav}${aksiAtas}</div>
+ <div class="cd"><div class="cdb">
+  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:var(--lb2)">${sel} dari ${tot} area selesai</span><span style="color:var(--lb3)">${tot?Math.round(sel/tot*100):0}%</span></div>
+  <div class="pg"><span style="width:${pct(sel)};background:var(--gr)"></span><span style="width:${pct(jl)};background:var(--org)"></span><span style="width:${pct(tl)};background:var(--rd)"></span></div>
+  <div class="lgn"><div><i style="background:var(--gr)"></i>Selesai · ${sel}</div><div><i style="background:var(--org)"></i>Sedang berjalan · ${jl}</div><div><i style="background:var(--rd)"></i>Terlambat · ${tl}</div><div><i style="background:var(--surf3);box-shadow:0 0 0 1px var(--sep2)"></i>Belum · ${bl}</div>${lw?`<div><i style="background:var(--lb4)"></i>Dilewati · ${lw}</div>`:''}</div>
+ </div></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0 10px">
+  <div class="seg">${[['SEMUA','Semua'],['BELUM','Belum selesai'],['TELAT','Terlambat'],['SELESAI','Selesai']].map(([k,t])=>`<div class="${JF.f===k?'on':''}" data-jf="${k}">${t}</div>`).join('')}</div>
+  ${gedung.length>1?`<select id="jGd" style="width:auto"><option value="">Semua gedung</option>${gedung.map(g=>`<option value="${es(g)}" ${JF.gd===g?'selected':''}>${es(g)}</option>`).join('')}</select>`:''}
+ </div>
+ <div class="cd" style="margin:0"><table>
+  <thead><tr><th>Area</th><th style="width:110px">Gedung</th><th style="width:210px">Jadwal</th><th style="width:150px">Penanggung jawab</th><th style="width:190px">Status</th></tr></thead>
+  <tbody>${baris.length?baris.map(j=>{const s=st.get(j.id);
+   return`<tr class="ck" data-jd="${j.id}"><td class="c1">${es(j.area)}<div class="c2">${j.lok?es(ln(j.lok)):'Tanpa lokasi di aplikasi'}</div></td>
+   <td>${es(j.gedung||'—')}</td><td>${jTanggal(j)}</td><td>${es(j.pj||'—')}</td>
+   <td>${jPill(s.k)}${s.k==='JALAN'?`<div class="pg" style="margin-top:5px;max-width:140px"><span style="width:${s.pct}%;background:var(--org)"></span></div><div class="c2">${s.sudah} dari ${s.total} aset diperiksa</div>`:
+    s.k==='SELESAI'?`<div class="c2">${s.tgl?ds(s.tgl):''}${s.manual?' · Ditandai manual':''}${s.telat?' · Lewat jadwal':''}</div>`:
+    s.k==='LEWAT'?`<div class="c2">${es(j.manual_ket||'')}</div>`:''}</td></tr>`}).join(''):
+   `<tr><td colspan="5"><div class="emp"><b>Tidak ada area di filter ini</b></div></td></tr>`}</tbody></table></div>
+ <p style="font-size:11.5px;color:var(--lb3);margin-top:9px;line-height:1.55">Jadwal bulan berikutnya dibuat otomatis dari templat. Realisasi dihitung dari sesi opname yang dibuka untuk lokasi itu, jadi tidak perlu diisi manual. Area tanpa lokasi di aplikasi ditandai selesai secara manual.</p>`;
+}
+function jadwalDetail(id){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ const s=statusJadwal(j),k=s.k,lokAda=!!j.lok&&DB.lok.some(l=>l.k===j.lok);
+ const jml=lokAda?DB.aset.filter(x=>x.lok===j.lok&&x.stat!=='DILEPAS').length:0;
+ const d=s.s?s.s.detail:[],c=t=>d.filter(z=>z.st===t).length;
+ const baris=(a,b)=>`<div class="kr"><dt>${a}</dt><dd>${b}</dd></div>`;
+ const bisaOp=can('opname'),aktif=!jBeres(k)&&k!=='JALAN';
+ const tombol=[
+  k==='JALAN'?`<button class="b p" id="jdBuka" data-id="${s.s.id}">Buka sesi opname</button>`:'',
+  bisaOp&&aktif&&lokAda?`<button class="b p" id="jdMulai" data-id="${j.id}">Mulai SO</button>`:'',
+  bisaOp&&aktif&&!lokAda?`<button class="b p" id="jdSelesai" data-id="${j.id}">Tandai selesai</button>`:'',
+  bisaOp&&aktif?`<button class="b" id="jdLewat" data-id="${j.id}">Lewati</button>`:'',
+  bisaOp&&j.manual?`<button class="b" id="jdBatal" data-id="${j.id}">Batalkan penandaan</button>`:'',
+  can('tutupOpname')?`<button class="b d" id="jdHapus" data-id="${j.id}">${ic('trash')}Hapus</button><button class="b" id="jdEdit" data-id="${j.id}">${ic('edit')}Edit</button>`:''].join('');
+ modal(es(j.area),`<div class="ins">
+  ${baris('Status',jPill(k))}
+  ${baris('Jadwal',jTanggal(j))}
+  ${baris('Gedung',es(j.gedung||'—'))}
+  ${baris('Penanggung jawab',es(j.pj||'—'))}
+  ${baris('Lokasi di aplikasi',lokAda?`${es(ln(j.lok))} · ${jml} aset`:'Tidak terkait — ditandai manual')}
+  ${s.s?baris('Sesi opname',es(s.s.nama)):''}
+  ${k==='JALAN'?baris('Progres',`${s.sudah} dari ${s.total} aset diperiksa (${s.pct}%)`):''}
+  ${k==='SELESAI'&&s.s?baris('Hasil',`${c('DITEMUKAN')} sesuai · ${c('LOKASI_BEDA')} beda lokasi · ${c('TIDAK_DITEMUKAN')} tidak ditemukan`):''}
+  ${k==='SELESAI'&&s.tgl?baris('Selesai pada',dt(s.tgl)+(s.telat?' · Lewat jadwal':'')):''}
+  ${j.manual?baris(j.manual==='SELESAI'?'Ditandai oleh':'Dilewati oleh',es(j.manual_oleh||'')):''}
+  ${j.manual==='DILEWATI'?baris('Alasan',es(j.manual_ket||'')):''}
+  ${j.catatan?baris('Catatan',es(j.catatan)):''}</div>`,tombol);
+ const p=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+ p('#jdBuka',()=>{closeAll();DB.opnameAktif=s.s.id;OPNAME_BUKA_BARU=false;go('opname')});
+ p('#jdMulai',()=>mulaiDariJadwal(j.id));
+ p('#jdSelesai',async()=>{await aksi('apiTandaiJadwal',j.id,'SELESAI','');toast('Area ditandai selesai','g');closeAll()});
+ p('#jdBatal',async()=>{await aksi('apiTandaiJadwal',j.id,'','');toast('Penandaan dibatalkan','g');closeAll()});
+ p('#jdLewat',()=>formLewatJadwal(j.id));
+ p('#jdEdit',()=>formJadwal(j.id));
+ p('#jdHapus',()=>hapusJadwalDlg(j.id));
+}
+function formLewatJadwal(id){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ modal('Lewati jadwal',`<div class="ins"><div class="kr"><dt>Area</dt><dd>${es(j.area)}</dd></div></div><div class="fl" style="margin-top:10px"><label>Alasan dilewati <span style="color:var(--rd)">*</span></label><input class="in" id="jlAlasan" placeholder="Contoh: ruangan sedang direnovasi"></div>
+  <p style="font-size:11.5px;color:var(--lb3);line-height:1.55">Area yang dilewati tidak dihitung dalam realisasi bulan ini. Alasannya tercatat di log audit.</p>`,
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b p" id="jlOk">Lewati</button>`);
+ $('#jlOk').onclick=async()=>{const a=$('#jlAlasan').value.trim();if(!a)return toast('Alasan wajib diisi','r');
+  await aksi('apiTandaiJadwal',id,'DILEWATI',a);toast('Jadwal dilewati','g');closeAll()};
+}
+function formJadwal(id){
+ const j=id?DB.jadwal.find(x=>x.id===id):null,kini=new Date();
+ const m=j?j.mulai:(()=>{const[y,mo]=jBln().split('-').map(Number);return new Date(Date.UTC(y,mo-1,Math.min(+jYmd(kini).slice(8),28),3,30))})();
+ const s=j?j.selesai:new Date(m.getTime()+90*60000);
+ const gedung=[...new Set(DB.jadwal.map(x=>x.gedung).filter(Boolean))],pjs=[...new Set([...DB.jadwal.map(x=>x.pj),...DB.org.map(o=>String(o.n||'').toUpperCase())].filter(Boolean))];
+ modal(j?'Edit jadwal':'Tambah jadwal',`
+  <div class="fl"><label>Area <span style="color:var(--rd)">*</span></label><input class="in" id="jfA" value="${es(j?j.area:'')}" placeholder="Contoh: Studio 1"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+   <div class="fl"><label>Gedung</label><input class="in" id="jfG" list="jfGl" value="${es(j?j.gedung:'')}"><datalist id="jfGl">${gedung.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div>
+   <div class="fl"><label>Penanggung jawab</label><input class="in" id="jfP" list="jfPl" value="${es(j?j.pj:'')}"><datalist id="jfPl">${pjs.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div></div>
+  <div class="fl"><label>Lokasi di aplikasi</label><select id="jfL"><option value="">— Tidak terkait (ditandai selesai manual) —</option>${DB.lok.map(l=>`<option value="${l.k}" ${j&&j.lok===l.k?'selected':''}>${es(l.n)}</option>`).join('')}</select>
+   <p style="font-size:11px;color:var(--lb3);margin-top:4px">Kalau dipilih, realisasi dihitung otomatis dari sesi opname lokasi ini.</p></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+   <div class="fl"><label>Mulai</label><input type="date" class="in" id="jfMd" value="${jYmd(m)}"> <input type="time" class="in" id="jfMt" value="${j&&j.seharian?'10:30':jHm(m)}" style="margin-top:6px"></div>
+   <div class="fl"><label>Berakhir</label><input type="date" class="in" id="jfSd" value="${jYmd(s)}"> <input type="time" class="in" id="jfSt" value="${j&&j.seharian?'12:00':jHm(s)}" style="margin-top:6px"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointer;margin-bottom:10px"><input type="checkbox" id="jfH" style="width:auto" ${j&&j.seharian?'checked':''}>Seharian (tanpa jam)</label>
+  <div class="fl"><label>Catatan</label><input class="in" id="jfC" value="${es(j?j.catatan:'')}"></div>`,
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b p" id="jfOk">Simpan</button>`);
+ const hari=()=>{const h=$('#jfH').checked;$('#jfMt').style.display=$('#jfSt').style.display=h?'none':''};
+ $('#jfH').onchange=hari;hari();
+ $('#jfOk').onclick=async()=>{
+  const h=$('#jfH').checked,md=$('#jfMd').value,sd=$('#jfSd').value||md;
+  if(!$('#jfA').value.trim())return toast('Nama area wajib diisi','r');
+  if(!md)return toast('Tanggal mulai wajib diisi','r');
+  const mulai=`${md}T${h?'00:00':($('#jfMt').value||'00:00')}:00+07:00`,selesai=`${sd}T${h?'23:59':($('#jfSt').value||'23:59')}:00+07:00`;
+  if(new Date(selesai)<new Date(mulai))return toast('Waktu berakhir tidak boleh sebelum mulai','r');
+  const r=await aksi('apiSimpanJadwal',{id:id||'',area:$('#jfA').value,gedung:$('#jfG').value,lok:$('#jfL').value,pj:$('#jfP').value,mulai,selesai,seharian:h,catatan:$('#jfC').value});
+  if(r&&r.periode)JF.bln=r.periode;
+  toast('Jadwal disimpan','g');closeAll();render();
+ };
+}
+function hapusJadwalDlg(id){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ modal('Hapus jadwal',`<div class="ins"><div class="kr"><dt>Area</dt><dd>${es(j.area)}</dd></div><div class="kr"><dt>Jadwal</dt><dd>${jTanggal(j)}</dd></div></div>
+  <p style="font-size:12.5px;color:var(--lb2);line-height:1.6;margin-top:10px">Jadwal ini dihapus dari bulan yang sedang dibuka. Sesi opname yang sudah berjalan tidak ikut terhapus. Templat bulanan tidak berubah, jadi bulan depan area ini tetap muncul kecuali templatnya diganti.</p>`,
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b p d" id="jhOk">Hapus</button>`);
+ $('#jhOk').onclick=async()=>{await aksi('apiHapusJadwal',id);toast('Jadwal dihapus','g');closeAll()};
+}
+function mulaiDariJadwal(id){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ if(DB.opnameList.some(o=>!o.lok||o.lok===j.lok)){closeAll();toast('Lokasi ini sedang diperiksa di sesi lain. Tutup dulu sesi itu.','r');return}
+ closeAll();OP_JADWAL=id;OPNAME_BUKA_BARU=true;go('opname');
+ const oL=$('#oL'),oN=$('#oN');
+ if(oN)oN.value='SO '+jLabelBln(j.periode)+' · '+j.area;
+ if(oL){oL.value=j.lok;oL.dispatchEvent(new Event('change'))}
 }
 
 let RS2='T1';
@@ -3240,6 +3423,16 @@ function bind(){
  {const dc=$('#doC');if(dc)dc.onclick=()=>doCloseOpname(dc.dataset.sesi)}
  {const bb=$('#opBukaBaru');if(bb)bb.onclick=()=>{OPNAME_BUKA_BARU=true;render()}}
  {const cb=$('#opBatalBaru');if(cb)cb.onclick=()=>{OPNAME_BUKA_BARU=false;render()}}
+ $$('[data-jbln]').forEach(e=>e.onclick=()=>{const n=+e.dataset.jbln;JF.bln=n===0?jKey(new Date()):jGeser(jBln(),n);render()});
+ $$('[data-jf]').forEach(e=>e.onclick=()=>{JF.f=e.dataset.jf;render()});
+ {const g=$('#jGd');if(g)g.onchange=()=>{JF.gd=g.value;render()}}
+ $$('[data-jd]').forEach(e=>e.onclick=()=>jadwalDetail(e.dataset.jd));
+ b('#jTambah',()=>formJadwal());
+ b('#jBuat',async()=>{await aksi('apiBuatJadwal',jBln());toast('Jadwal dibuat dari templat','g')});
+ b('#jTpl',()=>{modal('Jadikan templat bulanan',`<div class="ins"><div class="kr"><dt>Bulan</dt><dd>${jLabelBln(jBln())}</dd></div></div>
+  <p style="font-size:12.5px;color:var(--lb2);line-height:1.6;margin-top:10px">Pola jadwal bulan ini (hari kerja ke berapa, jam, lokasi, penanggung jawab) dipakai untuk membuat jadwal bulan-bulan berikutnya. Templat yang lama diganti. Jadwal bulan yang sudah ada tidak berubah.</p>`,
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b p" id="jtOk">Jadikan templat</button>`);
+  $('#jtOk').onclick=async()=>{const n=await aksi('apiJadikanTemplat',jBln());toast('Templat diganti ('+n+' area)','g');closeAll()}});
  $$('[data-opsel]').forEach(e=>e.onclick=()=>{DB.opnameAktif=e.dataset.opsel;render()});
  {const oL=$('#oL'),oAck=$('#oAck'),oAllW=$('#oAllWarn'),oAllC=$('#oAllConf'),stO=$('#stO');
   if(oL&&oAck&&stO){
@@ -3483,8 +3676,10 @@ async function supaMuat() {
   const { data: { user } } = await supa.auth.getUser();
   if (!user) throw new Error('Belum login.');
 
+  /* bulan ini dan bulan depan harus selalu punya jadwal SO; gagal di sini tidak boleh menghalangi aplikasi dibuka */
+  try { await supa.rpc('rpc_jadwal_pastikan'); } catch (e) { /* abaikan */ }
   const [pRow, master, aset, mutasi, pinjam, rawat, hapus, lepas, rekon, audit, konfig,
-         opnameSesi, opnameDetail, izinRow, rutin] = await Promise.all([
+         opnameSesi, opnameDetail, izinRow, rutin, jadwalRow] = await Promise.all([
     supa.from('pengguna').select('*').eq('id', user.id).single().then(r => r.data),
     supa.from('master').select('*').eq('aktif', true).order('urut'),
     semuaBaris('aset', 'kode'),
@@ -3499,6 +3694,7 @@ async function supaMuat() {
     semuaBaris('opname_detail', 'id'),
     supa.from('pengguna').select('id').eq('id', user.id).single().then(() => null), // placeholder, izin diambil di bawah
     supa.from('rawat_rutin').select('*'),
+    supa.from('jadwal_so').select('*').order('mulai'),
   ]);
 
   if (!pRow) throw new Error('Akun ini belum terdaftar. Minta admin menambahkan lewat menu Pengguna.');
@@ -3528,7 +3724,7 @@ async function supaMuat() {
     dept: grup('dept'), kat: grup('kat'), lok: grup('lok'), org: grup('org'), proy: grup('proy'),
     mutasi: cekGalat(mutasi),
     pinjam: petakan(cekGalat(pinjam), PETA_PINJAM),
-    rawat: cekGalat(rawat), rawatRutin: cekGalat(rutin),
+    rawat: cekGalat(rawat), rawatRutin: cekGalat(rutin), jadwal: cekGalat(jadwalRow),
     opnameList: berjalanList, opnameArsip: arsip,
     hapus: petakan(cekGalat(hapus), PETA_HAPUS),
     rekon: petakan(cekGalat(rekon), PETA_REKON),
@@ -3634,6 +3830,21 @@ function srv(nama, ...args) {
 
       case 'apiPulihkanHilang':
         return petakan(cekGalat(await supa.rpc('rpc_pulihkan_hilang', { p_kode: args[0], p_kond: args[1].kond, p_alasan: args[1].alasan })), PETA_ASET);
+
+      case 'apiSimpanJadwal':
+        return cekGalat(await supa.rpc('rpc_jadwal_simpan', { f: args[0] }));
+
+      case 'apiHapusJadwal':
+        return cekGalat(await supa.rpc('rpc_jadwal_hapus', { p_id: args[0] }));
+
+      case 'apiTandaiJadwal':
+        return cekGalat(await supa.rpc('rpc_jadwal_tandai', { p_id: args[0], p_status: args[1], p_ket: args[2] || '' }));
+
+      case 'apiBuatJadwal':
+        return cekGalat(await supa.rpc('rpc_jadwal_buat', { p_periode: args[0] }));
+
+      case 'apiJadikanTemplat':
+        return cekGalat(await supa.rpc('rpc_jadwal_jadikan_templat', { p_periode: args[0] }));
 
       case 'apiBukaOpname':
         return cekGalat(await supa.rpc('rpc_buka_opname', { f: args[0] }));
@@ -3769,6 +3980,7 @@ function pasangData(d){
   DB.mutasi=d.mutasi;
   DB.pinjam=d.pinjam;
   DB.rawat=d.rawat;
+  DB.jadwal=(d.jadwal||[]).map(j=>Object.assign({},j,{mulai:keTgl(j.mulai),selesai:keTgl(j.selesai)}));
   DB.rawatRutin=d.rawatRutin||[];
   DB.audit=(d.audit||[]).map(l=>({w:l.waktu,u:l.pengguna,a:l.aksi,e:l.entitas,i:l.idEntitas,k:l.keterangan}));
   DB.opnameList=(d.opnameList||[]).map(o=>({id:o.id,nama:o.nama,lok:o.lok,mulai:o.mulai,pj:o.pj,uji:!!o.uji,
@@ -3963,7 +4175,9 @@ async function startOpname(){
   if(!lokRaw){toast('Pilih cakupan lokasi dulu','r');return}
   const jenis=(document.querySelector('input[name="oJ"]:checked')||{}).value;
   if(!jenis){toast('Pilih dulu: stock opname sungguhan atau uji coba','r');return}
-  const hasil=await aksi('apiBukaOpname',{nama:$('#oN').value.trim(),lok:lokRaw==='__ALL__'?'':lokRaw,uji:jenis==='UJI'});
+  const jd=DB.jadwal.find(x=>x.id===OP_JADWAL);
+  const hasil=await aksi('apiBukaOpname',{nama:$('#oN').value.trim(),lok:lokRaw==='__ALL__'?'':lokRaw,uji:jenis==='UJI',jadwal:jd&&jd.lok===lokRaw?jd.id:''});
+  OP_JADWAL=null;
   if(hasil&&hasil.id)DB.opnameAktif=hasil.id;
   OPNAME_BUKA_BARU=false;
   toast('Sesi opname dibuka','g');render();
