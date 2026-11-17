@@ -394,7 +394,7 @@ align-items:center;justify-content:center}
   });
 })();
 </script>
-<script src="en.js?v=20261117a"></script>
+<script src="en.js?v=20261117b"></script>
 <script src="vendor/qrcode-1.0.0.min.js"></script><script src="vendor/qr-scanner-1.4.2.umd.min.js"></script><script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.117.2.min.js"></script>
 <script>if(!window.supabase)window.__tampilGalatBoot&&window.__tampilGalatBoot('Pustaka Supabase tidak termuat — periksa koneksi atau versi iOS/Safari (butuh iOS 14 ke atas)');</script>
@@ -1733,6 +1733,12 @@ function jRingkas(){
  const sel=a.filter(j=>statusJadwal(j,kini).k==='SELESAI').length,lw=a.filter(j=>statusJadwal(j,kini).k==='LEWAT').length;
  return jLabelBln(bln)+' · '+sel+' dari '+(a.length-lw)+' area selesai';
 }
+/* Lokasi yang berisi aset tapi tidak terhubung ke satu pun baris jadwal bulan itu */
+function jLokBelumTerjadwal(bln){
+ const terhubung=new Set(DB.jadwal.filter(j=>j.periode===bln&&j.lok).map(j=>j.lok));
+ return DB.lok.map(l=>({k:l.k,n:l.n,jml:DB.aset.filter(x=>x.lok===l.k&&x.stat!=='DILEPAS').length}))
+  .filter(l=>l.jml>0&&!terhubung.has(l.k)).sort((a,b)=>b.jml-a.jml);
+}
 function vJadwal(){
  const bln=jBln(),kini=new Date(),izinUbah=can('tutupOpname');
  const semua=DB.jadwal.filter(j=>j.periode===bln).sort((a,b)=>a.mulai-b.mulai||a.area.localeCompare(b.area));
@@ -1760,6 +1766,11 @@ function vJadwal(){
   <div class="pg"><span style="width:${pct(sel)};background:var(--gr)"></span><span style="width:${pct(jl)};background:var(--org)"></span><span style="width:${pct(tl)};background:var(--rd)"></span></div>
   <div class="lgn"><div><i style="background:var(--gr)"></i>Selesai · ${sel}</div><div><i style="background:var(--org)"></i>Sedang berjalan · ${jl}</div><div><i style="background:var(--rd)"></i>Terlambat · ${tl}</div><div><i style="background:var(--surf3);box-shadow:0 0 0 1px var(--sep2)"></i>Belum · ${bl}</div>${lw?`<div><i style="background:var(--lb4)"></i>Dilewati · ${lw}</div>`:''}</div>
  </div></div>
+ ${(()=>{const b=jLokBelumTerjadwal(bln);return b.length?`<div class="cd" style="margin-top:12px;background:var(--amB);border-color:transparent"><div class="cdb" style="padding:11px 14px">
+  <div style="display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:500;color:var(--am)"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round">${I.alert}</svg>${b.length} lokasi berisi aset belum masuk jadwal bulan ini</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">${b.map(l=>`<${izinUbah?'button':'span'} class="b s" ${izinUbah?`data-jtl="${l.k}" title="Tambahkan ke jadwal"`:''} style="font-size:11.5px;padding:3px 9px">${es(l.n)} · ${l.jml} aset</${izinUbah?'button':'span'}>`).join('')}</div>
+  <p style="font-size:11.5px;color:var(--lb2);margin-top:8px;line-height:1.5">${izinUbah?'Klik lokasi untuk menambahkannya ke jadwal. ':''}Area yang tidak terkait lokasi di aplikasi tidak dihitung sebagai jadwal untuk lokasi mana pun.</p>
+  </div></div>`:''})()}
  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0 10px">
   <div class="seg">${[['SEMUA','Semua'],['BELUM','Belum selesai'],['TELAT','Terlambat'],['SELESAI','Selesai']].map(([k,t])=>`<div class="${JF.f===k?'on':''}" data-jf="${k}">${t}</div>`).join('')}</div>
   ${gedung.length>1?`<select id="jGd" style="width:auto"><option value="">Semua gedung</option>${gedung.map(g=>`<option value="${es(g)}" ${JF.gd===g?'selected':''}>${es(g)}</option>`).join('')}</select>`:''}
@@ -1819,17 +1830,17 @@ function formLewatJadwal(id){
  $('#jlOk').onclick=async()=>{const a=$('#jlAlasan').value.trim();if(!a)return toast('Alasan wajib diisi','r');
   await aksi('apiTandaiJadwal',id,'DILEWATI',a);toast('Jadwal dilewati','g');closeAll()};
 }
-function formJadwal(id){
+function formJadwal(id,lokAwal){
  const j=id?DB.jadwal.find(x=>x.id===id):null,kini=new Date();
  const m=j?j.mulai:(()=>{const[y,mo]=jBln().split('-').map(Number);return new Date(Date.UTC(y,mo-1,Math.min(+jYmd(kini).slice(8),28),3,30))})();
  const s=j?j.selesai:new Date(m.getTime()+90*60000);
  const gedung=[...new Set(DB.jadwal.map(x=>x.gedung).filter(Boolean))],pjs=[...new Set([...DB.jadwal.map(x=>x.pj),...DB.org.map(o=>String(o.n||'').toUpperCase())].filter(Boolean))];
  modal(j?'Edit jadwal':'Tambah jadwal',`
-  <div class="fl"><label>Area <span style="color:var(--rd)">*</span></label><input class="in" id="jfA" value="${es(j?j.area:'')}" placeholder="Contoh: Studio 1"></div>
+  <div class="fl"><label>Area <span style="color:var(--rd)">*</span></label><input class="in" id="jfA" value="${es(j?j.area:(lokAwal?ln(lokAwal):''))}" placeholder="Contoh: Studio 1"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
    <div class="fl"><label>Gedung</label><input class="in" id="jfG" list="jfGl" value="${es(j?j.gedung:'')}"><datalist id="jfGl">${gedung.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div>
    <div class="fl"><label>Penanggung jawab</label><input class="in" id="jfP" list="jfPl" value="${es(j?j.pj:'')}"><datalist id="jfPl">${pjs.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div></div>
-  <div class="fl"><label>Lokasi di aplikasi</label><select id="jfL"><option value="">— Tidak terkait (ditandai selesai manual) —</option>${DB.lok.map(l=>`<option value="${l.k}" ${j&&j.lok===l.k?'selected':''}>${es(l.n)}</option>`).join('')}</select>
+  <div class="fl"><label>Lokasi di aplikasi</label><select id="jfL"><option value="">— Tidak terkait (ditandai selesai manual) —</option>${DB.lok.map(l=>`<option value="${l.k}" ${(j?j.lok:lokAwal)===l.k?'selected':''}>${es(l.n)}</option>`).join('')}</select>
    <p style="font-size:11px;color:var(--lb3);margin-top:4px">Kalau dipilih, realisasi dihitung otomatis dari sesi opname lokasi ini.</p></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
    <div class="fl"><label>Mulai</label><input type="date" class="in" id="jfMd" value="${jYmd(m)}"> <input type="time" class="in" id="jfMt" value="${j&&j.seharian?'10:30':jHm(m)}" style="margin-top:6px"></div>
@@ -3428,6 +3439,7 @@ function bind(){
  {const g=$('#jGd');if(g)g.onchange=()=>{JF.gd=g.value;render()}}
  $$('[data-jd]').forEach(e=>e.onclick=()=>jadwalDetail(e.dataset.jd));
  b('#jTambah',()=>formJadwal());
+ $$('[data-jtl]').forEach(e=>e.onclick=()=>formJadwal('',e.dataset.jtl));
  b('#jBuat',async()=>{await aksi('apiBuatJadwal',jBln());toast('Jadwal dibuat dari templat','g')});
  b('#jTpl',()=>{modal('Jadikan templat bulanan',`<div class="ins"><div class="kr"><dt>Bulan</dt><dd>${jLabelBln(jBln())}</dd></div></div>
   <p style="font-size:12.5px;color:var(--lb2);line-height:1.6;margin-top:10px">Pola jadwal bulan ini (hari kerja ke berapa, jam, lokasi, penanggung jawab) dipakai untuk membuat jadwal bulan-bulan berikutnya. Templat yang lama diganti. Jadwal bulan yang sudah ada tidak berubah.</p>`,
