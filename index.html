@@ -394,7 +394,7 @@ align-items:center;justify-content:center}
   });
 })();
 </script>
-<script src="en.js?v=20261202b"></script>
+<script src="en.js?v=20261202c"></script>
 <script src="vendor/qrcode-1.0.0.min.js"></script><script src="vendor/qr-scanner-1.4.2.umd.min.js"></script><script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.117.2.min.js"></script>
 <script>if(!window.supabase)window.__tampilGalatBoot&&window.__tampilGalatBoot('Pustaka Supabase tidak termuat — periksa koneksi atau versi iOS/Safari (butuh iOS 14 ke atas)');</script>
@@ -1841,8 +1841,8 @@ function formJadwal(id,lokAwal){
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
    <div class="fl"><label>Gedung</label><input class="in" id="jfG" list="jfGl" value="${es(j?j.gedung:'')}"><datalist id="jfGl">${gedung.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div>
    <div class="fl"><label>Penanggung jawab</label><input class="in" id="jfP" list="jfPl" value="${es(j?j.pj:'')}"><datalist id="jfPl">${pjs.map(g=>`<option value="${es(g)}">`).join('')}</datalist></div></div>
-  <div class="fl"><label>Lokasi di aplikasi</label><select id="jfL"><option value="">— Tidak terkait (ditandai selesai manual) —</option>${DB.lok.map(l=>`<option value="${l.k}" ${(j?j.lok:lokAwal)===l.k?'selected':''}>${es(l.n)}</option>`).join('')}</select>
-   <p style="font-size:11px;color:var(--lb3);margin-top:4px">Kalau dipilih, realisasi dihitung otomatis dari sesi opname lokasi ini.</p></div>
+  <div class="fl"><label>Lokasi di aplikasi <span style="color:var(--rd)">*</span></label><select id="jfL"><option value="" disabled ${(j?j.lok:lokAwal)?'':'selected'}>— Pilih lokasi —</option>${DB.lok.map(l=>`<option value="${l.k}" ${(j?j.lok:lokAwal)===l.k?'selected':''}>${es(l.n)}</option>`).join('')}</select>
+   <p style="font-size:11px;color:var(--lb3);margin-top:4px">Realisasi dihitung otomatis dari sesi opname lokasi ini.</p></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
    <div class="fl"><label>Mulai</label><input type="date" class="in" id="jfMd" value="${jYmd(m)}"> <input type="time" class="in" id="jfMt" value="${j&&j.seharian?'10:30':jHm(m)}" style="margin-top:6px"></div>
    <div class="fl"><label>Berakhir</label><input type="date" class="in" id="jfSd" value="${jYmd(s)}"> <input type="time" class="in" id="jfSt" value="${j&&j.seharian?'12:00':jHm(s)}" style="margin-top:6px"></div></div>
@@ -1854,6 +1854,7 @@ function formJadwal(id,lokAwal){
  $('#jfOk').onclick=async()=>{
   const h=$('#jfH').checked,md=$('#jfMd').value,sd=$('#jfSd').value||md;
   if(!$('#jfA').value.trim())return toast('Nama area wajib diisi','r');
+  if(!$('#jfL').value)return toast('Pilih lokasi dulu','r');
   if(!md)return toast('Tanggal mulai wajib diisi','r');
   const mulai=`${md}T${h?'00:00':($('#jfMt').value||'00:00')}:00+07:00`,selesai=`${sd}T${h?'23:59':($('#jfSt').value||'23:59')}:00+07:00`;
   if(new Date(selesai)<new Date(mulai))return toast('Waktu berakhir tidak boleh sebelum mulai','r');
