@@ -394,7 +394,7 @@ align-items:center;justify-content:center}
   });
 })();
 </script>
-<script src="en.js?v=20261202a"></script>
+<script src="en.js?v=20261202b"></script>
 <script src="vendor/qrcode-1.0.0.min.js"></script><script src="vendor/qr-scanner-1.4.2.umd.min.js"></script><script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.117.2.min.js"></script>
 <script>if(!window.supabase)window.__tampilGalatBoot&&window.__tampilGalatBoot('Pustaka Supabase tidak termuat — periksa koneksi atau versi iOS/Safari (butuh iOS 14 ke atas)');</script>
@@ -1796,8 +1796,8 @@ function jadwalDetail(id){
  const bisaOp=can('opname'),aktif=!jBeres(k)&&k!=='JALAN';
  const tombol=[
   k==='JALAN'?`<button class="b p" id="jdBuka" data-id="${s.s.id}">Buka sesi opname</button>`:'',
-  bisaOp&&aktif&&lokAda?`<button class="b p" id="jdMulai" data-id="${j.id}">Mulai SO</button>`:'',
-  bisaOp&&aktif&&!lokAda?`<button class="b p" id="jdSelesai" data-id="${j.id}">Tandai selesai</button>`:'',
+  bisaOp&&aktif?`<button class="b p" id="jdMulai" data-id="${j.id}">Mulai SO</button>`:'',
+  bisaOp&&aktif&&!lokAda?`<button class="b" id="jdSelesai" data-id="${j.id}">Tandai selesai</button>`:'',
   bisaOp&&aktif?`<button class="b" id="jdLewat" data-id="${j.id}">Lewati</button>`:'',
   bisaOp&&j.manual?`<button class="b" id="jdBatal" data-id="${j.id}">Batalkan penandaan</button>`:'',
   can('tutupOpname')?`<button class="b d" id="jdHapus" data-id="${j.id}">${ic('trash')}Hapus</button><button class="b" id="jdEdit" data-id="${j.id}">${ic('edit')}Edit</button>`:''].join('');
@@ -1872,22 +1872,27 @@ function hapusJadwalDlg(id){
 /* Klik baris jadwal -> konfirmasi singkat -> sesi langsung dibuka dan masuk ke halaman pemindaian */
 function mulaiDariJadwal(id){
  const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
- if(DB.opnameList.some(o=>!o.lok||o.lok===j.lok)){closeAll();toast('Lokasi ini sedang diperiksa di sesi lain. Tutup dulu sesi itu.','r');return}
- const n=DB.aset.filter(x=>x.lok===j.lok&&x.stat!=='DILEPAS').length;
+ const sibuk=k=>DB.opnameList.some(o=>!o.lok||o.lok===k),jml=k=>DB.aset.filter(x=>x.lok===k&&x.stat!=='DILEPAS').length;
+ const lokAda=!!j.lok&&DB.lok.some(l=>l.k===j.lok);
+ if(lokAda&&sibuk(j.lok)){closeAll();toast('Lokasi ini sedang diperiksa di sesi lain. Tutup dulu sesi itu.','r');return}
+ /* area tanpa lokasi di aplikasi (mis. departemen di satu lantai): lokasi yang diperiksa dipilih saat mulai */
+ const pilih=lokAda?`<div class="kr"><dt>Lokasi di aplikasi</dt><dd>${es(ln(j.lok))} · ${jml(j.lok)} aset</dd></div>`:
+  `<div class="fl" style="margin:10px 0 0"><label>Lokasi yang diperiksa <span style="color:var(--rd)">*</span></label><select id="jmLok"><option value="" selected disabled>— Pilih lokasi —</option>${DB.lok.filter(l=>jml(l.k)>0).map(l=>`<option value="${l.k}" ${sibuk(l.k)?'disabled':''}>${es(l.n)} (${jml(l.k)})${sibuk(l.k)?' — sedang diperiksa':''}</option>`).join('')}</select></div>`;
  modal('Mulai stock opname',`<div class="ins">
   <div class="kr"><dt>Area</dt><dd>${es(j.area)}</dd></div>
-  <div class="kr"><dt>Lokasi di aplikasi</dt><dd>${es(ln(j.lok))} · ${n} aset</dd></div>
-  <div class="kr"><dt>Jadwal</dt><dd>${jTanggal(j)}</dd></div></div>
+  <div class="kr"><dt>Jadwal</dt><dd>${jTanggal(j)}</dd></div>${lokAda?pilih:''}</div>${lokAda?'':pilih}
   <p style="font-size:12px;color:var(--lb2);line-height:1.6;margin-top:10px">Sesi stock opname dibuka sekarang dan langsung masuk ke halaman pemindaian. Aset yang tidak dipindai sampai sesi ditutup akan ditandai <b>Hilang</b>.</p>`,
-  `<button class="b" onclick="closeAll()">Batal</button><button class="b" id="jmDet" data-id="${j.id}">Detail</button><button class="b" id="jmUji">Uji coba</button><button class="b p" id="jmGo">Mulai SO</button>`);
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b" id="jmDet">Detail</button><button class="b" id="jmUji">Uji coba</button><button class="b p" id="jmGo">Mulai SO</button>`);
+ const lokDipilih=()=>lokAda?j.lok:($('#jmLok')||{}).value;
+ const mulai=uji=>{const k=lokDipilih();if(!k)return toast('Pilih lokasi yang diperiksa dulu','r');bukaSODariJadwal(id,uji,k)};
  $('#jmDet').onclick=()=>jadwalDetail(id);
- $('#jmUji').onclick=()=>bukaSODariJadwal(id,true);
- $('#jmGo').onclick=()=>bukaSODariJadwal(id,false);
+ $('#jmUji').onclick=()=>mulai(true);
+ $('#jmGo').onclick=()=>mulai(false);
 }
-async function bukaSODariJadwal(id,uji){
+async function bukaSODariJadwal(id,uji,lok){
  const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
  try{
-  const hasil=await aksi('apiBukaOpname',{nama:'SO '+jLabelBln(j.periode)+' · '+j.area,lok:j.lok,uji:!!uji,jadwal:uji?'':j.id});
+  const hasil=await aksi('apiBukaOpname',{nama:'SO '+jLabelBln(j.periode)+' · '+j.area,lok:lok||j.lok,uji:!!uji,jadwal:uji?'':j.id});
   if(hasil&&hasil.id)DB.opnameAktif=hasil.id;
   OPNAME_BUKA_BARU=false;OP_JADWAL=null;closeAll();
   toast(uji?'Sesi uji coba dibuka':'Sesi opname dibuka','g');go('opname');
@@ -1897,7 +1902,7 @@ function jadwalKlik(id){
  const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
  const s=statusJadwal(j),lokAda=!!j.lok&&DB.lok.some(l=>l.k===j.lok);
  if(s.k==='JALAN'){DB.opnameAktif=s.s.id;OPNAME_BUKA_BARU=false;go('opname');return}
- if(can('opname')&&lokAda&&!jBeres(s.k)){mulaiDariJadwal(id);return}
+ if(can('opname')&&!jBeres(s.k)){mulaiDariJadwal(id);return}
  jadwalDetail(id);
 }
 
