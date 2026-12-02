@@ -394,7 +394,7 @@ align-items:center;justify-content:center}
   });
 })();
 </script>
-<script src="en.js?v=20261117b"></script>
+<script src="en.js?v=20261202a"></script>
 <script src="vendor/qrcode-1.0.0.min.js"></script><script src="vendor/qr-scanner-1.4.2.umd.min.js"></script><script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.117.2.min.js"></script>
 <script>if(!window.supabase)window.__tampilGalatBoot&&window.__tampilGalatBoot('Pustaka Supabase tidak termuat — periksa koneksi atau versi iOS/Safari (butuh iOS 14 ke atas)');</script>
@@ -1776,15 +1776,16 @@ function vJadwal(){
   ${gedung.length>1?`<select id="jGd" style="width:auto"><option value="">Semua gedung</option>${gedung.map(g=>`<option value="${es(g)}" ${JF.gd===g?'selected':''}>${es(g)}</option>`).join('')}</select>`:''}
  </div>
  <div class="cd" style="margin:0"><table>
-  <thead><tr><th>Area</th><th style="width:110px">Gedung</th><th style="width:210px">Jadwal</th><th style="width:150px">Penanggung jawab</th><th style="width:190px">Status</th></tr></thead>
+  <thead><tr><th>Area</th><th style="width:110px">Gedung</th><th style="width:210px">Jadwal</th><th style="width:150px">Penanggung jawab</th><th style="width:190px">Status</th><th style="width:40px"></th></tr></thead>
   <tbody>${baris.length?baris.map(j=>{const s=st.get(j.id);
    return`<tr class="ck" data-jd="${j.id}"><td class="c1">${es(j.area)}<div class="c2">${j.lok?es(ln(j.lok)):'Tanpa lokasi di aplikasi'}</div></td>
    <td>${es(j.gedung||'—')}</td><td>${jTanggal(j)}</td><td>${es(j.pj||'—')}</td>
    <td>${jPill(s.k)}${s.k==='JALAN'?`<div class="pg" style="margin-top:5px;max-width:140px"><span style="width:${s.pct}%;background:var(--org)"></span></div><div class="c2">${s.sudah} dari ${s.total} aset diperiksa</div>`:
     s.k==='SELESAI'?`<div class="c2">${s.tgl?ds(s.tgl):''}${s.manual?' · Ditandai manual':''}${s.telat?' · Lewat jadwal':''}</div>`:
-    s.k==='LEWAT'?`<div class="c2">${es(j.manual_ket||'')}</div>`:''}</td></tr>`}).join(''):
-   `<tr><td colspan="5"><div class="emp"><b>Tidak ada area di filter ini</b></div></td></tr>`}</tbody></table></div>
- <p style="font-size:11.5px;color:var(--lb3);margin-top:9px;line-height:1.55">Jadwal bulan berikutnya dibuat otomatis dari templat. Realisasi dihitung dari sesi opname yang dibuka untuk lokasi itu, jadi tidak perlu diisi manual. Area tanpa lokasi di aplikasi ditandai selesai secara manual.</p>`;
+    s.k==='LEWAT'?`<div class="c2">${es(j.manual_ket||'')}</div>`:''}</td>
+   <td><button class="b s" data-jdet="${j.id}" title="Detail jadwal" style="padding:4px 6px">${ic('info')}</button></td></tr>`}).join(''):
+   `<tr><td colspan="6"><div class="emp"><b>Tidak ada area di filter ini</b></div></td></tr>`}</tbody></table></div>
+ <p style="font-size:11.5px;color:var(--lb3);margin-top:9px;line-height:1.55">Jadwal bulan berikutnya dibuat otomatis dari templat. Klik satu baris untuk langsung memulai stock opname di area itu. Realisasi dihitung dari sesi opname yang dibuka untuk lokasi itu, jadi tidak perlu diisi manual. Area tanpa lokasi di aplikasi ditandai selesai secara manual.</p>`;
 }
 function jadwalDetail(id){
  const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
@@ -1868,13 +1869,36 @@ function hapusJadwalDlg(id){
   `<button class="b" onclick="closeAll()">Batal</button><button class="b p d" id="jhOk">Hapus</button>`);
  $('#jhOk').onclick=async()=>{await aksi('apiHapusJadwal',id);toast('Jadwal dihapus','g');closeAll()};
 }
+/* Klik baris jadwal -> konfirmasi singkat -> sesi langsung dibuka dan masuk ke halaman pemindaian */
 function mulaiDariJadwal(id){
  const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
  if(DB.opnameList.some(o=>!o.lok||o.lok===j.lok)){closeAll();toast('Lokasi ini sedang diperiksa di sesi lain. Tutup dulu sesi itu.','r');return}
- closeAll();OP_JADWAL=id;OPNAME_BUKA_BARU=true;go('opname');
- const oL=$('#oL'),oN=$('#oN');
- if(oN)oN.value='SO '+jLabelBln(j.periode)+' · '+j.area;
- if(oL){oL.value=j.lok;oL.dispatchEvent(new Event('change'))}
+ const n=DB.aset.filter(x=>x.lok===j.lok&&x.stat!=='DILEPAS').length;
+ modal('Mulai stock opname',`<div class="ins">
+  <div class="kr"><dt>Area</dt><dd>${es(j.area)}</dd></div>
+  <div class="kr"><dt>Lokasi di aplikasi</dt><dd>${es(ln(j.lok))} · ${n} aset</dd></div>
+  <div class="kr"><dt>Jadwal</dt><dd>${jTanggal(j)}</dd></div></div>
+  <p style="font-size:12px;color:var(--lb2);line-height:1.6;margin-top:10px">Sesi stock opname dibuka sekarang dan langsung masuk ke halaman pemindaian. Aset yang tidak dipindai sampai sesi ditutup akan ditandai <b>Hilang</b>.</p>`,
+  `<button class="b" onclick="closeAll()">Batal</button><button class="b" id="jmDet" data-id="${j.id}">Detail</button><button class="b" id="jmUji">Uji coba</button><button class="b p" id="jmGo">Mulai SO</button>`);
+ $('#jmDet').onclick=()=>jadwalDetail(id);
+ $('#jmUji').onclick=()=>bukaSODariJadwal(id,true);
+ $('#jmGo').onclick=()=>bukaSODariJadwal(id,false);
+}
+async function bukaSODariJadwal(id,uji){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ try{
+  const hasil=await aksi('apiBukaOpname',{nama:'SO '+jLabelBln(j.periode)+' · '+j.area,lok:j.lok,uji:!!uji,jadwal:uji?'':j.id});
+  if(hasil&&hasil.id)DB.opnameAktif=hasil.id;
+  OPNAME_BUKA_BARU=false;OP_JADWAL=null;closeAll();
+  toast(uji?'Sesi uji coba dibuka':'Sesi opname dibuka','g');go('opname');
+ }catch(e){/* galat sudah ditampilkan oleh aksi() */}
+}
+function jadwalKlik(id){
+ const j=DB.jadwal.find(x=>x.id===id);if(!j)return;
+ const s=statusJadwal(j),lokAda=!!j.lok&&DB.lok.some(l=>l.k===j.lok);
+ if(s.k==='JALAN'){DB.opnameAktif=s.s.id;OPNAME_BUKA_BARU=false;go('opname');return}
+ if(can('opname')&&lokAda&&!jBeres(s.k)){mulaiDariJadwal(id);return}
+ jadwalDetail(id);
 }
 
 let RS2='T1';
@@ -3437,7 +3461,8 @@ function bind(){
  $$('[data-jbln]').forEach(e=>e.onclick=()=>{const n=+e.dataset.jbln;JF.bln=n===0?jKey(new Date()):jGeser(jBln(),n);render()});
  $$('[data-jf]').forEach(e=>e.onclick=()=>{JF.f=e.dataset.jf;render()});
  {const g=$('#jGd');if(g)g.onchange=()=>{JF.gd=g.value;render()}}
- $$('[data-jd]').forEach(e=>e.onclick=()=>jadwalDetail(e.dataset.jd));
+ $$('[data-jd]').forEach(e=>e.onclick=()=>jadwalKlik(e.dataset.jd));
+ $$('[data-jdet]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();jadwalDetail(e.dataset.jdet)});
  b('#jTambah',()=>formJadwal());
  $$('[data-jtl]').forEach(e=>e.onclick=()=>formJadwal('',e.dataset.jtl));
  b('#jBuat',async()=>{await aksi('apiBuatJadwal',jBln());toast('Jadwal dibuat dari templat','g')});
